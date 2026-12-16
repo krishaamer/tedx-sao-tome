@@ -1,6 +1,6 @@
 'use client';
 
-import { useSyncExternalStore } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { choose, frameSource, readPreference, subscribe } from './home-analytics.mjs';
 
 const button = {
@@ -10,13 +10,14 @@ const button = {
 
 export default function HomeAnalytics() {
   const saved = useSyncExternalStore(subscribe, readPreference, () => '');
+  useEffect(() => { if (frameSource(saved)) countPublicView(); }, [saved]);
   if (!saved) return null;
   const source = frameSource(saved);
   return (
     <details style={{ width: 'min(calc(100% - 3rem), 73.75rem)', margin: '1rem auto', fontSize: 15, lineHeight: 1.5 }}>
       <summary style={{ cursor: 'pointer', paddingBlock: 12, textDecoration: 'underline' }}>Preferências de estatísticas</summary>
       <p style={{ maxWidth: '64ch', marginBlock: 12 }}>
-        Podemos usar o Google Analytics para contar visitas a esta página inicial?
+        Podemos usar o Google Analytics + Vercel para contar visitas a esta página inicial?
         Se aceitar, guardamos um identificador aleatório no navegador.
         Pode escolher «Recusar» a qualquer momento para apagar esse identificador e parar a contagem.
       </p>
@@ -29,4 +30,45 @@ export default function HomeAnalytics() {
       )}
     </details>
   );
+}
+
+// One opted-in production pageview. Keep automatic SPA, form and referrer
+// tracking out of the parent document and recheck consent after loading.
+function countPublicView() {
+  const page = location.href;
+  function eligibleForView() {
+    try {
+      return window.top === window && location.protocol === "https:" &&
+        ["www.tedxsaotome.com"].includes(location.host) &&
+        location.href === page && page === location.origin + location.pathname &&
+        navigator.doNotTrack !== "1" &&
+        !("globalPrivacyControl" in navigator && navigator.globalPrivacyControl) &&
+        (!!frameSource(readPreference()));
+    } catch { return false; }
+  }
+  if (!eligibleForView() || document.getElementById("public-view-counter")) return;
+  const frame = document.createElement("iframe");
+  frame.id = "public-view-counter";
+  frame.title = "Optional Vercel pageview";
+  frame.hidden = true;
+  frame.referrerPolicy = "no-referrer";
+  document.body.append(frame);
+  const doc = frame.contentDocument;
+  if (!doc || !frame.contentWindow) return;
+  const script = doc.createElement("script");
+  script.src = location.origin + "/_vercel/insights/script.js";
+  script.referrerPolicy = "no-referrer";
+  script.dataset.endpoint = location.origin + "/_vercel/insights";
+  script.dataset.disableAutoTrack = "1";
+  let sent = false;
+  Object.assign(frame.contentWindow, { vaq: [
+    ["beforeSend", (event) => {
+      if (sent || event.type !== "pageview" || !eligibleForView()) return null;
+      sent = true;
+      return { type: "pageview", url: page };
+    }],
+    ["pageview", {}],
+  ] });
+  script.onerror = () => frame.remove();
+  doc.head.append(script);
 }
