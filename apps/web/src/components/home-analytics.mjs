@@ -1,6 +1,6 @@
 // Home-only measurement. Keep the consent value and random ID on this origin.
 const home = 'https://www.tedxsaotome.com/';
-const preference = 'haam-home-analytics-v1';
+const preference = 'haam-home-analytics-v2';
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 let refused = false;
 
