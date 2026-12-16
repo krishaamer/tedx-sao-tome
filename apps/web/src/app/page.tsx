@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import HomeAnalytics from "@/components/HomeAnalytics";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteNav } from "@/components/site-nav";
 import { programme, speakers, sponsors } from "@/content/2018";
@@ -262,6 +263,7 @@ export default function Home() {
           </div>
         </section>
       </main>
+      <HomeAnalytics />
       <SiteFooter />
       <script
         type="application/ld+json"
