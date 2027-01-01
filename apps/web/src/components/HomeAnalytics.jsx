@@ -3,6 +3,18 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { choose, frameSource, readPreference, subscribe } from './home-analytics.mjs';
 
+// @haam/analytics 1.0.0 · vendored from haam-microsite/packages/analytics.
+// An opt-out only. This cookie never confers access or grants consent.
+function haamInternalTraffic() {
+  if (typeof document === "undefined") return false;
+  try {
+    const flags = (document.cookie || "").split(/;\s*/);
+    if (flags.includes("__Secure-haam_internal=agent")) return true;
+    return flags.includes("__Secure-haam_internal=owner") &&
+      !flags.includes("__Secure-haam_test=1");
+  } catch { return true; }
+}
+
 const button = {
   color: 'inherit', background: 'transparent', border: '1px solid currentColor',
   minHeight: 44, padding: '0.5rem 1rem', cursor: 'pointer', borderRadius: 6, font: 'inherit',
@@ -37,6 +49,7 @@ export default function HomeAnalytics() {
 function countPublicView() {
   const page = location.href;
   function eligibleForView() {
+    if (haamInternalTraffic()) return false;
     try {
       return window.top === window && location.protocol === "https:" &&
         ["www.tedxsaotome.com"].includes(location.host) &&

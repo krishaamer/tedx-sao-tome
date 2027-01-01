@@ -1,3 +1,28 @@
+// @haam/analytics 1.0.0 · vendored from haam-microsite/packages/analytics.
+// An opt-out only. This cookie never confers access or grants consent.
+function haamInternalTraffic() {
+  if (typeof document === "undefined") return false;
+  try {
+    const flags = (document.cookie || "").split(/;\s*/);
+    if (flags.includes("__Secure-haam_internal=agent")) return true;
+    return flags.includes("__Secure-haam_internal=owner") &&
+      !flags.includes("__Secure-haam_test=1");
+  } catch { return true; }
+}
+
+// Only a deliberate, confirmed visit to the settings fragment changes this host.
+if (typeof window !== "undefined" && window.top === window &&
+    window.location.hash === "#haam-analytics-settings" && window.location.protocol === "https:") {
+  const active = haamInternalTraffic();
+  const action = active ? "Remove the owner exclusion" : "Exclude this browser from analytics";
+  if (window.confirm(action + " on " + window.location.hostname + "? Analytics consent stays unchanged.")) {
+    document.cookie = "__Secure-haam_internal=owner; Path=/; Secure; SameSite=Lax; Max-Age=" + (active ? 0 : 31536000);
+    window.alert(haamInternalTraffic() === active ? "Setting unchanged. Check cookie permissions or agent settings." :
+      active ? "Owner exclusion removed." : "This browser is excluded.");
+  }
+  window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+}
+
 // Home-only measurement. Keep the consent value and random ID on this origin.
 const home = 'https://www.tedxsaotome.com/';
 const preference = 'haam-home-analytics-v2';
@@ -5,6 +30,7 @@ const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 let refused = false;
 
 function eligible() {
+  if (haamInternalTraffic()) return false;
   return location.href === home && window === window.top &&
     navigator.doNotTrack !== '1' && navigator.globalPrivacyControl !== true &&
     typeof crypto.randomUUID === 'function' && 'sandbox' in HTMLIFrameElement.prototype;
